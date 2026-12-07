@@ -30,9 +30,9 @@ This method quantifies the semantic closeness between model responses and a pote
 
 *   **Process**: Every model's textual response is converted into a high-dimensional vector using a text embedding model (e.g., OpenAI's `text-embedding-3-small`).
 *   **Mathematics**: The similarity between any two response vectors, $\mathbf{A}$ and $\mathbf{B}$, is calculated using **Cosine Similarity**:
-    ```math
-    \text{Similarity}(\mathbf{A}, \mathbf{B}) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}
-    ```
+
+    $$\text{Similarity}(\mathbf{A}, \mathbf{B}) = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\| \|\mathbf{B}\|}$$
+
     This yields a score between 0 and 1, where 1 indicates identical semantic meaning. This process produces a pairwise similarity matrix for each prompt.
 
 ### 4.2. Rubric-Based Coverage (`llm-coverage` method)
@@ -85,9 +85,7 @@ The judge's categorical classification is mapped to a quantitative score.
     *   `CLASS_EXACTLY_MET` -> **1.0**
 *   **Score Inversion (`should_not`)**: For criteria that penalize undesirable content, the score is inverted. For an original score $S_{\text{orig}}$, the final score is $S_{\text{final}} = 1 - S_{\text{orig}}$.
 *   **Weighted Aggregation**: A blueprint can assign a `multiplier` (weight) to each point. The final rubric score for a model on a prompt (`avgCoverageExtent`) is the weighted average of all point scores. For $N$ points with score $S_i$ and weight $w_i$:
-    ```math
-    \text{avgCoverageExtent} = \frac{\sum_{i=1}^{N} S_i \cdot w_i}{\sum_{i=1}^{N} w_i}
-    ```
+    $$\text{avgCoverageExtent} = \frac{\sum_{i=1}^{N} S_i \cdot w_i}{\sum_{i=1}^{N} w_i}$$
 
 *   **Handling of Alternative Paths (OR Logic)**: When a blueprint uses nested lists to define alternative rubric paths, the scoring logic is adjusted to handle the "OR" condition:
     1.  **Path Grouping**: All points are grouped by their path. Points not in a nested list are considered "required."
@@ -113,9 +111,9 @@ When multiple judges evaluate the same response, the platform quantifies the deg
 
 *   **Purpose**: Krippendorff's α measures the consistency of judgments across all judges evaluating a model's response. Values range from 0 (no agreement beyond chance) to 1 (perfect agreement).
 *   **Formula**: For ordinal data (our 0.0, 0.25, 0.50, 0.75, 1.0 scale), α is calculated as:
-    ```math
-    \alpha = 1 - \frac{D_o}{D_e}
-    ```
+
+    $$\alpha = 1 - \frac{D_o}{D_e}$$
+
     Where:
     *   $D_o$ is the observed disagreement between judges
     *   $D_e$ is the expected disagreement if judges assigned scores randomly
@@ -256,9 +254,9 @@ The Hybrid Score is a composite metric designed to provide a single, balanced me
 
 *   **Purpose**: It combines adherence to specific, user-defined criteria (coverage) with overall response quality (similarity to an ideal answer).
 *   **Formula**: To combine these two values, Weval uses a **weighted arithmetic mean**. This approach is chosen for its clarity and interpretability. It explicitly states the relative importance of each component. The formula is:
-    ```math
-    S_{\text{hybrid}} = (\beta \cdot S_{\text{sim}}) + ((1-\beta) \cdot S_{\text{cov}})
-    ```
+    
+    $$S_{\text{hybrid}} = (\beta \cdot S_{\text{sim}}) + ((1-\beta) \cdot S_{\text{cov}})$$
+
     Where:
     *   $S_{\text{sim}}$ is the semantic similarity score.
     *   $S_{\text{cov}}$ is the rubric coverage score.
@@ -284,9 +282,9 @@ When calculating a model's overall performance across multiple prompts in a blue
     ```
 
 *   **Aggregation Formula**: When calculating a model's average hybrid score across prompts, the weighted average is used:
-    ```math
-    \bar{S}_{\text{model}} = \frac{\sum_{p=1}^{P} (S_{p} \times w_{p})}{\sum_{p=1}^{P} w_{p}}
-    ```
+
+    $$\bar{S}_{\text{model}} = \frac{\sum_{p=1}^{P} (S_{p} \times w_{p})}{\sum_{p=1}^{P} w_{p}}$$
+
     Where $S_{p}$ is the hybrid score for prompt $p$ and $w_{p}$ is its weight.
 
 *   **Logging**: The system logs when prompt weights are detected, showing which prompts have non-default weights and the total count of weighted prompts in the run.
