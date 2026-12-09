@@ -2,11 +2,15 @@ import { LLMApiCallOptions, LLMApiCallResult, StreamChunk } from './types';
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
+// The only `customParameters` keys copied into the request body. Anything else is ignored,
+// so a caller cannot overwrite `model`, `messages` or other fields the client sets.
+const PASSTHROUGH_BODY_FIELDS = ['provider', 'reasoning'] as const;
+
 class OpenRouterModuleClient {
   async makeApiCall(options: LLMApiCallOptions): Promise<LLMApiCallResult> {
     // Extract modelName from modelId (format: "openrouter:meta-llama/llama-3.1-8b-instruct:free")
     const modelName = options.modelId.split(':').slice(1).join(':') || options.modelId;
-    const { messages, systemPrompt, temperature, maxTokens, timeout = 30000, tools, toolChoice, toolMode } = options;
+    const { messages, systemPrompt, temperature, maxTokens, timeout = 30000, tools, toolChoice, toolMode, customParameters } = options;
     const apiKey = process.env.OPENROUTER_API_KEY;
 
     if (!apiKey) {
@@ -21,6 +25,7 @@ class OpenRouterModuleClient {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeout);
+      const startedAt = Date.now();
 
       const response = await fetch(OPENROUTER_API_URL, {
         method: "POST",
@@ -39,6 +44,12 @@ class OpenRouterModuleClient {
           if (tools && (toolMode === 'native' || toolMode === 'auto')) {
             payload.tools = tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema || {} } }));
             if (toolChoice) payload.tool_choice = toolChoice as any;
+          }
+          // Pass through only the allowlisted body fields: `provider` routing (pinning) and `reasoning` control
+          if (customParameters && typeof customParameters === 'object') {
+            for (const key of PASSTHROUGH_BODY_FIELDS) {
+              if (customParameters[key] !== undefined) payload[key] = customParameters[key];
+            }
           }
           return payload;
         })()),
@@ -104,13 +115,30 @@ class OpenRouterModuleClient {
         return { responseText: '', error: `Network or other error calling OpenRouter: Invalid JSON response (${bodyText.length} bytes)` };
       }
       const responseText = jsonResponse.choices?.[0]?.message?.content || '';
+      const servedBy: string | undefined = jsonResponse.provider;
+
+      // Optional per-call audit log (JSONL): which provider served each call, latency, tokens
+      if (process.env.OPENROUTER_CALL_LOG) {
+        try {
+          require('fs').appendFileSync(process.env.OPENROUTER_CALL_LOG, JSON.stringify({
+            t: new Date().toISOString(),
+            model: modelName,
+            requestedProvider: customParameters?.provider ?? null,
+            servedBy: servedBy ?? null,
+            ms: Date.now() - startedAt,
+            usage: jsonResponse.usage,
+            finish: jsonResponse.choices?.[0]?.finish_reason,
+            empty: !responseText,
+          }) + '\n');
+        } catch {}
+      }
       
       if (!responseText && jsonResponse.error) {
         console.error('OpenRouter API Error in response:', jsonResponse.error);
         return { responseText: '', error: `OpenRouter Error: ${jsonResponse.error.message || JSON.stringify(jsonResponse.error)}` };
       }
       
-      return { responseText };
+      return { responseText, ...(servedBy ? { servedBy } : {}) };
 
     } catch (error: any) {
       if (error.name === 'AbortError') {

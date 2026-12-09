@@ -21,6 +21,8 @@ export interface GetModelResponseParams {
     timeout?: number;
     retries?: number;
     reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high';
+    /** Extra request-body fields for the provider client (e.g. OpenRouter `provider`/`reasoning`). */
+    customParameters?: Record<string, any>;
 }
 
 export type StreamModelResponseParams = Omit<GetModelResponseParams, 'useCache' | 'retries'>;
@@ -41,6 +43,7 @@ export async function getModelResponse(params: GetModelResponseParams): Promise<
         timeout,
         retries,
         reasoningEffort,
+        customParameters,
     } = params;
     const { logger } = getConfig();
 
@@ -98,7 +101,8 @@ export async function getModelResponse(params: GetModelResponseParams): Promise<
         systemPrompt,
         temperature,
         maxTokens,
-        // Include any other parameters that might affect the response
+        // Only added when set, so existing cache keys are unchanged
+        ...(customParameters ? { customParameters } : {}),
     };
     const cacheKey = generateCacheKey(cacheKeyPayload);
 
@@ -149,6 +153,7 @@ export async function getModelResponse(params: GetModelResponseParams): Promise<
         maxTokens,
         ...(typeof timeout === 'number' && isFinite(timeout) ? { timeout } : {}),
         ...(reasoningEffort ? { reasoningEffort } : {}),
+        ...(customParameters ? { customParameters } : {}),
     };
 
     const apiCall = async () => {

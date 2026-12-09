@@ -42,6 +42,9 @@ export interface LLMApiCallResult {
   rateLimitReset?: number; // Unix timestamp when rate limit resets (from X-RateLimit-Reset header)
   rateLimitRemaining?: number; // Number of requests remaining (from X-RateLimit-Remaining header)
 
+  // Provider that actually served the call, where the API reports it (OpenRouter: `provider`)
+  servedBy?: string;
+
   // We can add more fields here if needed, like token counts, finish reasons etc.
 }
 

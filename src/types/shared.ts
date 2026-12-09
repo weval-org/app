@@ -465,6 +465,16 @@ export interface Judge {
     id?: string; // Optional identifier for a specific judge configuration
     model: string;
     approach: 'standard' | 'prompt-aware' | 'holistic';
+    /** Max output tokens for this judge's calls (default 500). */
+    maxTokens?: number;
+    /**
+     * OpenRouter provider routing object, sent as-is, e.g.
+     * { order: ['crusoe'], allow_fallbacks: false, quantizations: ['bf16'] }.
+     * Only honored for openrouter:* judges.
+     */
+    provider?: Record<string, any>;
+    /** OpenRouter reasoning object, sent as-is, e.g. { enabled: false } or { effort: 'low' }. */
+    reasoning?: Record<string, any>;
 }
 
 // Public config type for llm-coverage evaluation (shared)
