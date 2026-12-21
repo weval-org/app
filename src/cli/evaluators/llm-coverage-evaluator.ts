@@ -617,10 +617,16 @@ Output: <reflection>The text mentions empathy, which means the criterion is MET 
                 messages: [{ role: 'user', content: finalPrompt }],
                 systemPrompt: systemPrompt,
                 temperature: 0.0,
-                maxTokens: 500,
+                maxTokens: judge.maxTokens ?? 500,
                 useCache: this.useCache,
                 timeout: CALL_TIMEOUT_MS_POINTWISE,
                 retries: 1,
+                ...((judge.provider || judge.reasoning) ? {
+                    customParameters: {
+                        ...(judge.provider ? { provider: judge.provider } : {}),
+                        ...(judge.reasoning ? { reasoning: judge.reasoning } : {}),
+                    },
+                } : {}),
             });
 
             if (!responseText || responseText.trim() === '') {
